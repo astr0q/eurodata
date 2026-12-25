@@ -5,8 +5,9 @@ Official European economic data in one line of Python, asked for in plain words.
 Use it instead of downloading CSV files by hand from the ECB Data Portal or Eurostat: euro
 exchange rates, ECB interest rates, inflation (HICP), GDP and unemployment as a pandas DataFrame.
 
-<!-- TODO: demo GIF -->
-*(demo GIF to come)*
+![Inflation in Estonia, Latvia and Lithuania since 2015](https://raw.githubusercontent.com/astr0q/eurodata/main/docs/baltic_inflation.png)
+
+*Drawn from one `eurodata.get` call: [docs/chart.py](https://github.com/astr0q/eurodata/blob/main/docs/chart.py).*
 
 ## Install
 
@@ -80,7 +81,7 @@ claude mcp add eurodata -- eurodata-mcp
 ```
 
 In other clients, add a server whose command is `eurodata-mcp`. Then ask, for example, "compare
-inflation in the Baltics since 2024". For AI that writes code, point it to [llms.txt](llms.txt).
+inflation in the Baltics since 2024". For AI that writes code, point it to [llms.txt](https://github.com/astr0q/eurodata/blob/main/llms.txt).
 
 To have your AI use `eurodata` in a project, paste this into its instructions file
 (`CLAUDE.md`, `AGENTS.md` or your editor's rules):
@@ -125,7 +126,7 @@ Replies are cached in `~/.cache/eurodata` for one day, so new figures can appear
    `sources/base.py`.
 2. Add it to the indicators it serves in `catalog.toml`.
 
-Nothing else changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Nothing else changes. See [CONTRIBUTING.md](https://github.com/astr0q/eurodata/blob/main/CONTRIBUTING.md).
 
 ## Data credits
 
@@ -138,4 +139,4 @@ check their reuse terms and name the source when you publish it.
 
 ## License
 
-The code is [MIT](LICENSE) licensed. The licence does not cover the data.
+The code is [MIT](https://github.com/astr0q/eurodata/blob/main/LICENSE) licensed. The licence does not cover the data.
