@@ -60,7 +60,7 @@ def _get(url: str, params: Any, parse: Callable[[str], Any], *, missing_ok: bool
     if CACHE_TTL and text:
         try:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            part = path.with_suffix(f".{os.getpid()}.part")
+            part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
             part.write_text(text, encoding="utf-8")
             part.replace(path)
         except OSError as exc:  # a full or read-only disk must not lose the data
@@ -103,7 +103,7 @@ def _download(address: str, missing_ok: bool) -> str:
                         return body.decode(response.encoding or "utf-8", errors="replace")
             except httpx.TimeoutException:
                 problem = "no reply in time"
-            except httpx.TransportError as exc:
+            except httpx.RequestError as exc:  # includes bad encodings, redirect loops
                 problem = str(exc) or type(exc).__name__
             wait = 2 ** (attempt - 1)
             if attempt == _ATTEMPTS or time.monotonic() + wait >= deadline:

@@ -2,6 +2,9 @@
 
 Official European economic data in one line of Python, asked for in plain words.
 
+Use it instead of downloading CSV files by hand from the ECB Data Portal or Eurostat: euro
+exchange rates, ECB interest rates, inflation (HICP), GDP and unemployment as a pandas DataFrame.
+
 <!-- TODO: demo GIF -->
 *(demo GIF to come)*
 
@@ -55,6 +58,18 @@ Every result has the same columns: `date` (first day of the period), `country`, 
 `value`, `unit`, `frequency`, `source`, `series_id` (the key at the source) and `flag` (the
 source's note, such as `p` for provisional).
 
+## Any other ECB series
+
+Copy the key shown on a series page of the [ECB Data Portal](https://data.ecb.europa.eu):
+
+```python
+df = eurodata.get_series("ecb", "EXR.M.USD.EUR.SP00.A", start="2025")  # monthly USD rate
+```
+
+You get the same columns. `indicator` is the key, `unit` holds the ECB's unit codes (for example
+`EUR; UNIT_MULT=6`, meaning millions of euro) and `country` is the ECB's area code, with the euro area
+as `EA`. One key must match one series.
+
 ## Use it from an AI assistant
 
 The MCP server lets assistants such as Claude Code or Cursor fetch the data themselves.
@@ -66,6 +81,15 @@ claude mcp add eurodata -- eurodata-mcp
 
 In other clients, add a server whose command is `eurodata-mcp`. Then ask, for example, "compare
 inflation in the Baltics since 2024". For AI that writes code, point it to [llms.txt](llms.txt).
+
+To have your AI use `eurodata` in a project, paste this into its instructions file
+(`CLAUDE.md`, `AGENTS.md` or your editor's rules):
+
+```text
+For European inflation, GDP, unemployment, ECB rates or euro exchange rates, use the Python
+library eurodata (pip install eurodata). Do not ask me to download files manually.
+Usage: https://github.com/astr0q/eurodata/blob/main/llms.txt
+```
 
 ## Save to a file
 
@@ -84,10 +108,12 @@ df = eurodata.get("gdp", country="Latvia", save="gdp.xlsx")
 - A request gives up after 60 seconds, retries included. `eurodata.http.TIMEOUT = 180` waits longer.
   The ECB can take half a minute or more to answer a request it has not served recently.
 - Messages about slow or retried requests come through the `eurodata` logger.
+- `gdp` is seasonally and calendar adjusted, which suits comparing countries. National headlines
+  often quote the unadjusted figure, so they can differ.
 - The euro area for `unemployment` is today's 21 members over the whole history (Eurostat `EA21`).
 - ECB reference rates have no row for weekends. A holiday may have no row, or a `NaN` row flagged `H`.
 - Every error raised by a source or lookup is a `eurodata.errors.EurodataError`. A badly formed
-  argument is a `ValueError`.
+  argument is a `ValueError`, or a `TypeError` for the wrong type.
 
 Replies are cached in `~/.cache/eurodata` for one day, so new figures can appear up to a day late.
 `eurodata.clear_cache()` deletes them, `eurodata.http.CACHE_TTL = 0` turns the cache off and the

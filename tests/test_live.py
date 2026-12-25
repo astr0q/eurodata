@@ -35,3 +35,9 @@ def test_latvia_cpi_and_hicp():
 def test_eurostat_other_indicators(indicator):
     df = eurodata.get(indicator, country=["LV", "EA", "EU"], start="2025")
     assert set(df.loc[df["value"].notna(), "country"]) == {"LV", "EA", "EU"}
+
+
+def test_ecb_monthly_series_includes_the_starting_month():
+    df = eurodata.get_series("ecb", "EXR.M.USD.EUR.SP00.A", start="2026-03-15", end="2026-05-02")
+    assert [d.month for d in df["date"]] == [3, 4, 5]
+    assert set(df["unit"]) == {"USD"}

@@ -39,8 +39,8 @@ def standardize(df: pd.DataFrame) -> pd.DataFrame:
     required = ["date", *_TEXT]
     if df[required].isna().any().any():
         raise SchemaError(f"Columns {required} must not have missing entries.")
-    if not df["country"].str.fullmatch("[A-Z]{2}").all():
-        raise SchemaError("Country must be a two-letter upper-case code.")
+    if not df["country"].str.fullmatch("[A-Z][A-Z0-9]").all():
+        raise SchemaError("Country must be a two-character upper-case area code.")
     for column in ("indicator", "unit", "frequency", "source"):
         if df[column].nunique() != 1:
             found = sorted(df[column].unique())

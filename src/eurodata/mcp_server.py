@@ -47,6 +47,27 @@ def get_data(
         )
     except (eurodata.errors.EurodataError, ValueError) as exc:
         raise ToolError(str(exc)) from exc  # other exceptions reach the assistant without text
+    return _as_csv(df)
+
+
+@server.tool()
+def get_ecb_series(key: str, start: str | None = None, end: str | None = None) -> str:
+    """Get any ECB series as CSV, for data that get_data does not cover.
+
+    Args:
+        key: the series key from data.ecb.europa.eu, such as "EXR.M.USD.EUR.SP00.A".
+            Do not guess keys: if unsure, ask the user for the key.
+        start: "2024", "2024-03" or "2024-03-31".
+        end: same formats, inclusive.
+    """
+    try:
+        df = eurodata.get_series("ecb", key, start=start, end=end)
+    except (eurodata.errors.EurodataError, ValueError) as exc:
+        raise ToolError(str(exc)) from exc
+    return _as_csv(df)
+
+
+def _as_csv(df) -> str:
     note = ""
     if len(df) > _MAX_ROWS:
         note = f"# Only the latest {_MAX_ROWS} of {len(df)} rows. Narrow start and end.\n"

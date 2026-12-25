@@ -14,6 +14,7 @@ df = eurodata.get("cpi")                                            # Latvia's n
 df = eurodata.get("policy rate", start="2024")                      # no country
 df = eurodata.get("exchange rate", currency="USD", start="2024")    # USD per 1 EUR
 eurodata.search("")                                                 # list indicators
+df = eurodata.get_series("ecb", "EXR.M.USD.EUR.SP00.A")             # any one ECB series by key
 ```
 
 `get(indicator, country=None, start=None, end=None, source=None, save=None, currency=None)`
@@ -22,7 +23,8 @@ flag. `save` takes a .csv or .xlsx path.
 
 ## Rules for assistants
 
-- Use `eurodata.get`; do not build ECB or Eurostat URLs or series keys yourself.
+- Use `eurodata.get` first. For other ECB data use `get_series` with a key from
+  data.ecb.europa.eu; do not guess keys or ask the user to download files.
 - `inflation` is HICP, for comparing countries. `cpi` is Latvia only and is a different series.
 - `inflation`, `unemployment` and `gdp` need a country. `policy rate` takes none.
 - A missing value is NaN. Do not fill it in or guess it.

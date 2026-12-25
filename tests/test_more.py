@@ -73,3 +73,23 @@ def test_search(text, found):
 
 def test_search_empty_lists_everything():
     assert len(eurodata.search("")) == 6
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: eurodata.get(None, "LV"),
+        lambda: eurodata.get("gdp", ["LV", None]),
+        lambda: eurodata.get("fx", currency=5),
+        lambda: eurodata.get_series("ecb", None),
+        lambda: eurodata.search(None),
+    ],
+)
+def test_wrong_types_say_what_is_expected(call):
+    with pytest.raises(TypeError, match="must be text"):
+        call()
+
+
+def test_impossible_date():
+    with pytest.raises(ValueError, match="no such date"):
+        eurodata.get("gdp", "LV", start="2024-02-30")
