@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eurodata"
+version = "0.1.0"
+description = "Official European economic data, asked for in plain words."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+keywords = ["economics", "statistics", "ecb", "eurostat", "latvia", "inflation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Programming Language :: Python :: 3",
+    "Typing :: Typed",
+]
+dependencies = ["pandas>=2.2", "httpx>=0.27", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2"]
+dev = ["pytest>=8", "ruff>=0.6", "mcp>=2"]
+
+[project.scripts]
+eurodata-mcp = "eurodata.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/astr0q/eurodata"
+Issues = "https://github.com/astr0q/eurodata/issues"
+
+# The source archive carries what is needed to build and test, not the project notes.
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CONTRIBUTING.md", "LICENSE", "llms.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: calls the real APIs; run with -m live"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.md"]  # keep the README example at three lines
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

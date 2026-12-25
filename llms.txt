@@ -1,0 +1,30 @@
+# eurodata
+
+> Python library for official European economic data (Eurostat, ECB, Latvia) in plain words.
+
+Install: `pip install eurodata`
+
+## Use
+
+```python
+import eurodata
+
+df = eurodata.get("inflation", country=["LV", "DE"], start="2024")  # also unemployment, gdp
+df = eurodata.get("cpi")                                            # Latvia's national CPI
+df = eurodata.get("policy rate", start="2024")                      # no country
+df = eurodata.get("exchange rate", currency="USD", start="2024")    # USD per 1 EUR
+eurodata.search("")                                                 # list indicators
+```
+
+`get(indicator, country=None, start=None, end=None, source=None, save=None, currency=None)`
+returns a pandas DataFrame: date, country, indicator, value, unit, frequency, source, series_id,
+flag. `save` takes a .csv or .xlsx path.
+
+## Rules for assistants
+
+- Use `eurodata.get`; do not build ECB or Eurostat URLs or series keys yourself.
+- `inflation` is HICP, for comparing countries. `cpi` is Latvia only and is a different series.
+- `inflation`, `unemployment` and `gdp` need a country. `policy rate` takes none.
+- A missing value is NaN. Do not fill it in or guess it.
+- Errors are `eurodata.errors.EurodataError` or `ValueError`, and the message says what to do.
+- Name the source when presenting figures.

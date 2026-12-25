@@ -1,0 +1,80 @@
+# One table per indicator. Sources are listed in priority order.
+# Check every dataset id and filter against the live API before adding it.
+
+[inflation]
+title = "Inflation (HICP), annual rate of change"
+aliases = ["hicp", "harmonised inflation"]
+
+[[inflation.sources]]
+id = "eurostat"
+dataset = "prc_hicp_minr"
+filters = { coicop18 = "TOTAL", unit = "RCH_A" }
+unit = "% change, year on year"
+frequency = "M"
+
+[[inflation.sources]]
+id = "latvia"
+dataset = "PCS011m"
+filters = { ECOICOP_V2 = "0", ContentsCode = "PCS011m3" }
+unit = "% change, year on year"
+frequency = "M"
+
+[cpi]
+title = "National consumer price index, annual rate of change"
+aliases = ["consumer price index", "national cpi"]
+default_country = "LV"
+
+[[cpi.sources]]
+id = "latvia"
+dataset = "PCI021m"
+filters = { ECOICOP_V2 = "0", ContentsCode = "PCI021m6" }
+unit = "% change, year on year"
+frequency = "M"
+
+["policy rate"]
+title = "ECB deposit facility rate"
+aliases = ["interest rate", "key interest rate", "ecb rate", "deposit facility rate"]
+default_country = "EA"
+
+[["policy rate".sources]]
+id = "ecb"
+dataset = "FM"
+key = "D.U2.EUR.4F.KR.DFR.LEV"
+unit = "% per annum"
+frequency = "D"
+
+["exchange rate"]
+title = "Euro reference exchange rate"
+aliases = ["exchange rates", "fx", "fx rate"]
+default_country = "EA"
+needs_currency = true
+
+[["exchange rate".sources]]
+id = "ecb"
+dataset = "EXR"
+key = "D.{currency}.EUR.SP00.A"
+unit = "{currency} per 1 EUR"
+frequency = "D"
+
+[unemployment]
+title = "Unemployment rate, ages 15-74, seasonally adjusted"
+aliases = ["unemployment rate", "jobless rate"]
+
+[[unemployment.sources]]
+id = "eurostat"
+dataset = "une_rt_m"
+filters = { s_adj = "SA", age = "TOTAL", unit = "PC_ACT", sex = "T" }
+geo = { EA = "EA21" }  # this dataset has no changing-composition euro area
+unit = "% of labour force"
+frequency = "M"
+
+[gdp]
+title = "Real GDP growth, seasonally and calendar adjusted"
+aliases = ["gdp growth", "economic growth", "gross domestic product"]
+
+[[gdp.sources]]
+id = "eurostat"
+dataset = "namq_10_gdp"
+filters = { unit = "CLV_PCH_SM", s_adj = "SCA", na_item = "B1GQ" }
+unit = "% change, year on year, real"
+frequency = "Q"
