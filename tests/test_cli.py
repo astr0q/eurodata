@@ -88,3 +88,10 @@ def test_version(capsys):
         cli.main(["--version"])
     assert stop.value.code == 0
     assert capsys.readouterr().out.strip() == f"eurodata {eurodata.__version__}"
+
+
+def test_says_where_it_saved(reply, capsys, tmp_path):
+    reply("eurostat_debt.json")
+    path = str(tmp_path / "debt.xlsx")
+    assert cli.main(["get", "debt", "LV", "EA", "--save", path]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == f"Saved 4 rows to {path}"

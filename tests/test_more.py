@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 from typing import get_args
 
+import openpyxl
 import pandas as pd
 import pytest
 
@@ -152,3 +153,28 @@ def test_type_and_help_list_the_catalog():
     assert [name.strip() for name in listed.replace("\n", " ").split(",")] == [
         " ".join(name.split()) for name in names
     ]
+
+
+@pytest.mark.parametrize("wide", [True, False])
+def test_excel_file_is_readable_as_opened(reply, tmp_path, wide):
+    reply("eurostat_debt.json")
+    eurodata.get("debt", country=["LV", "EA"], wide=wide, save=tmp_path / "d.xlsx")
+    book = openpyxl.load_workbook(tmp_path / "d.xlsx")
+    assert book.sheetnames == ["Data", "About"]
+    data = book["Data"]
+    assert data["A2"].number_format == "YYYY-MM-DD"
+    assert data.column_dimensions["A"].width >= 12  # narrower shows ####
+    assert data.freeze_panes == "B2"
+    about = dict(book["About"].iter_rows(values_only=True))
+    assert (about["unit"], about["source"]) == ("% of GDP", "eurostat")
+
+
+def test_locked_file_says_to_close_excel(reply, tmp_path, monkeypatch):
+    reply("eurostat_debt.json")
+
+    def locked(*args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(pd, "ExcelWriter", locked)
+    with pytest.raises(PermissionError, match="close it"):
+        eurodata.get("debt", country=["LV", "EA"], save=tmp_path / "d.xlsx")

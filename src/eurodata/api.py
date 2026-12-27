@@ -72,11 +72,37 @@ def _suffix(save: str | Path | None) -> str | None:
 def _write(
     df: pd.DataFrame, save: str | Path | None, suffix: str | None, *, index: bool = False
 ) -> pd.DataFrame:
-    if suffix == ".csv":
-        df.to_csv(save, index=index, date_format="%Y-%m-%d")
-    elif suffix == ".xlsx":
-        df.to_excel(save, index=index)
+    try:
+        if suffix == ".csv":
+            df.to_csv(save, index=index, date_format="%Y-%m-%d")
+        elif suffix == ".xlsx":
+            _write_excel(df, save, index=index)
+    except PermissionError as exc:  # Excel locks the files it has open
+        raise PermissionError(
+            f"Cannot write {str(save)!r}. If it is open in Excel, close it and try again."
+        ) from exc
     return df
+
+
+def _write_excel(df: pd.DataFrame, save: str | Path, *, index: bool) -> None:
+    """A "Data" sheet that is readable as opened, and an "About" sheet with unit and source."""
+    about = df.attrs if index else df.iloc[0]
+    notes = pd.DataFrame(
+        [(name, about[name]) for name in ("indicator", "unit", "frequency", "source")]
+        + [("saved", f"{date.today()} with eurodata, https://github.com/astr0q/eurodata")]
+    )
+    with pd.ExcelWriter(save, engine="openpyxl") as book:
+        df.to_excel(book, sheet_name="Data", index=index)
+        notes.to_excel(book, sheet_name="About", index=False, header=False)
+        book.sheets["Data"].freeze_panes = "B2"
+        for cell in book.sheets["Data"]["A"][1:]:  # dates; pandas would show 00:00:00 too
+            cell.number_format = "YYYY-MM-DD"
+        for sheet in book.sheets.values():
+            for column in sheet.iter_cols():
+                texts = [str(c.value) for c in column if c.value is not None]
+                texts = [t.removesuffix(" 00:00:00") for t in texts]
+                width = max(map(len, texts), default=0) + 2
+                sheet.column_dimensions[column[0].column_letter].width = width
 
 
 def _check_last(last: int | None) -> None:

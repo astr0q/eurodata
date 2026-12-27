@@ -72,7 +72,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _show(df: pd.DataFrame, as_csv: bool, wide: bool) -> None:
+def _show(df: pd.DataFrame, as_csv: bool, wide: bool, saved: str | None) -> None:
     if as_csv:
         sys.stdout.write(df.to_csv(index=wide, date_format="%Y-%m-%d", lineterminator="\n"))
         return
@@ -86,7 +86,10 @@ def _show(df: pd.DataFrame, as_csv: bool, wide: bool) -> None:
         shown = shown.sort_values(["country", "date"])[columns]
     print(shown.to_string(index=False, na_rep="-"))
     if len(df) > _ROWS:
-        print(f"Latest {_ROWS} of {len(df)} rows. Add --csv or --save for all of them.")
+        hint = "" if saved else " Add --csv or --save for all of them."
+        print(f"Latest {_ROWS} of {len(df)} rows.{hint}")
+    if saved:
+        print(f"Saved {len(df)} rows to {saved}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     except (eurodata.errors.EurodataError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    _show(df, args.csv, wide=args.command == "get" and args.wide)
+    _show(df, args.csv, wide=args.command == "get" and args.wide, saved=args.save)
     return 0
 
 

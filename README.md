@@ -125,7 +125,8 @@ Usage: https://github.com/astr0q/eurodata/blob/main/llms.txt
 
 ## Save to a file
 
-The extension picks the format. You still get the DataFrame back.
+The extension picks the format. You still get the DataFrame back. An Excel file has the figures on
+the `Data` sheet, and the unit and source on the `About` sheet.
 
 ```python
 df = eurodata.get("gdp", country="Latvia", save="gdp.csv")

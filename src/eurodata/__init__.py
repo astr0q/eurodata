@@ -28,5 +28,5 @@ Errors are eurodata.errors.EurodataError, or ValueError/TypeError for a bad argu
 from eurodata.api import get, get_series, search
 from eurodata.http import clear_cache
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["clear_cache", "get", "get_series", "search"]
