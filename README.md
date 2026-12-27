@@ -41,6 +41,10 @@ print(df[["date", "country", "value", "unit", "source"]])
 | `cpi` | Latvia's national consumer price index, % change year on year (not HICP) | Latvia | monthly |
 | `unemployment` | Ages 15-74, % of labour force, seasonally adjusted | Eurostat | monthly |
 | `gdp` | Real growth, % change year on year, seasonally and calendar adjusted | Eurostat | quarterly |
+| `government debt` | General government gross debt, % of GDP | Eurostat | quarterly |
+| `budget balance` | General government balance, % of GDP; negative means deficit | Eurostat | annual |
+| `wage growth` | Hourly wages and salaries, % change year on year, calendar adjusted | Eurostat | quarterly |
+| `house prices` | House price index, all dwellings, % change year on year (no data for Greece) | Eurostat | quarterly |
 | `policy rate` | ECB deposit facility rate, euro area only | ECB | daily |
 | `exchange rate` | Euro reference rate; needs `currency="USD"` or another code | ECB | daily |
 
@@ -58,6 +62,19 @@ eurodata.search("jobless")  # search("") lists every indicator
 Every result has the same columns: `date` (first day of the period), `country`, `indicator`,
 `value`, `unit`, `frequency`, `source`, `series_id` (the key at the source) and `flag` (the
 source's note, such as `p` for provisional).
+
+## From the terminal
+
+The `eurodata` command works in PowerShell, Command Prompt, macOS and Linux.
+
+```sh
+eurodata get inflation LV EE LT --start 2026
+eurodata get "government debt" Latvia --save debt.xlsx
+eurodata get "exchange rate" --currency USD --start 2026-12
+eurodata series EXR.M.USD.EUR.SP00.A --start 2026
+eurodata search wage
+eurodata get gdp LV --csv          # all rows as CSV, for other programs
+```
 
 ## Any other ECB series
 
@@ -111,7 +128,8 @@ df = eurodata.get("gdp", country="Latvia", save="gdp.xlsx")
 - Messages about slow or retried requests come through the `eurodata` logger.
 - `gdp` is seasonally and calendar adjusted, which suits comparing countries. National headlines
   often quote the unadjusted figure, so they can differ.
-- The euro area for `unemployment` is today's 21 members over the whole history (Eurostat `EA21`).
+- The euro area for `unemployment`, `government debt` and `budget balance` is today's 21 members over
+  the whole history (Eurostat `EA21`).
 - ECB reference rates have no row for weekends. A holiday may have no row, or a `NaN` row flagged `H`.
 - Every error raised by a source or lookup is a `eurodata.errors.EurodataError`. A badly formed
   argument is a `ValueError`, or a `TypeError` for the wrong type.

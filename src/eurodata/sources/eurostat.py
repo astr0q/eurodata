@@ -41,11 +41,15 @@ def _period(day: date, frequency: str) -> str:
         return f"{day:%Y-%m}"
     if frequency == "Q":
         return f"{day.year}-Q{(day.month + 2) // 3}"
+    if frequency == "A":
+        return str(day.year)
     raise SchemaError(f"Eurostat adapter does not handle frequency {frequency}.")
 
 
 def _parse(data: dict, query: Query, ours: dict[str, str]) -> pd.DataFrame:
     """Turn a JSON-stat cube into the standard table."""
+    frequency = query.spec["frequency"]
+    period = {"A": "Y"}.get(frequency, frequency)  # pandas calls annual "Y"
     if any(
         size > 1
         for dim, size in zip(data["id"], data["size"], strict=True)
@@ -55,7 +59,7 @@ def _parse(data: dict, query: Query, ours: dict[str, str]) -> pd.DataFrame:
 
     rows = [
         {
-            "date": pd.Period(point["time"], freq=query.spec["frequency"]).start_time,
+            "date": pd.Period(point["time"], freq=period).start_time,
             "country": ours[point["geo"]],
             "indicator": query.indicator,
             "value": value,

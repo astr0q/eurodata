@@ -78,3 +78,49 @@ dataset = "namq_10_gdp"
 filters = { unit = "CLV_PCH_SM", s_adj = "SCA", na_item = "B1GQ" }
 unit = "% change, year on year, real"
 frequency = "Q"
+
+["government debt"]
+title = "Government gross debt, % of GDP"
+aliases = ["public debt", "debt", "debt to gdp"]
+
+[["government debt".sources]]
+id = "eurostat"
+dataset = "gov_10q_ggdebt"
+filters = { na_item = "GD", sector = "S13", unit = "PC_GDP" }
+geo = { EA = "EA21" }
+unit = "% of GDP"
+frequency = "Q"
+
+["budget balance"]
+title = "Government budget balance, % of GDP (negative means deficit)"
+aliases = ["budget deficit", "government deficit", "deficit"]
+
+[["budget balance".sources]]
+id = "eurostat"
+dataset = "gov_10dd_edpt1"
+filters = { na_item = "B9", sector = "S13", unit = "PC_GDP" }
+geo = { EA = "EA21" }
+unit = "% of GDP, negative = deficit"
+frequency = "A"
+
+["wage growth"]
+title = "Wage growth: hourly wages and salaries, business and public services"
+aliases = ["wages", "salary growth", "labour cost index"]
+
+[["wage growth".sources]]
+id = "eurostat"
+dataset = "lc_lci_r2_q"
+filters = { s_adj = "CA", unit = "PCH_SM", nace_r2 = "B-S", lcstruct = "D11" }
+unit = "% change, year on year, calendar adjusted"
+frequency = "Q"
+
+["house prices"]
+title = "House price growth, all dwellings"
+aliases = ["house price", "house price index", "property prices"]
+
+[["house prices".sources]]
+id = "eurostat"
+dataset = "prc_hpi_q"
+filters = { purchase = "TOTAL", unit = "RCH_A" }
+unit = "% change, year on year"
+frequency = "Q"

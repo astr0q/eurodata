@@ -72,7 +72,7 @@ def test_search(text, found):
 
 
 def test_search_empty_lists_everything():
-    assert len(eurodata.search("")) == 6
+    assert len(eurodata.search("")) == 10
 
 
 @pytest.mark.parametrize(

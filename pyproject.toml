@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eurodata"
-version = "0.1.1"
+version = "0.2.0"
 description = "Official European economic data, asked for in plain words."
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,7 @@ mcp = ["mcp>=2"]
 dev = ["pytest>=8", "ruff>=0.6", "mcp>=2"]
 
 [project.scripts]
+eurodata = "eurodata.cli:main"
 eurodata-mcp = "eurodata.mcp_server:main"
 
 [project.urls]

@@ -36,7 +36,7 @@ source, in priority order. The first source that covers all requested countries 
 | `key` | ECB: the series key |
 | `geo` | Eurostat: area codes this dataset names differently |
 
-Eurostat handles monthly and quarterly data, Latvia monthly only.
+Eurostat handles monthly, quarterly and annual data, Latvia monthly only.
 
 ## Add a source
 

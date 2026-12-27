@@ -10,6 +10,8 @@ Install: `pip install eurodata`
 import eurodata
 
 df = eurodata.get("inflation", country=["LV", "DE"], start="2024")  # also unemployment, gdp
+df = eurodata.get("government debt", country="LV")                 # also budget balance,
+                                                                    # wage growth, house prices
 df = eurodata.get("cpi")                                            # Latvia's national CPI
 df = eurodata.get("policy rate", start="2024")                      # no country
 df = eurodata.get("exchange rate", currency="USD", start="2024")    # USD per 1 EUR
@@ -26,7 +28,8 @@ flag. `save` takes a .csv or .xlsx path.
 - Use `eurodata.get` first. For other ECB data use `get_series` with a key from
   data.ecb.europa.eu; do not guess keys or ask the user to download files.
 - `inflation` is HICP, for comparing countries. `cpi` is Latvia only and is a different series.
-- `inflation`, `unemployment` and `gdp` need a country. `policy rate` takes none.
+- Eurostat indicators need a country. `policy rate` takes none.
+- In a terminal: `eurodata get inflation LV --csv`.
 - A missing value is NaN. Do not fill it in or guess it.
 - Errors are `eurodata.errors.EurodataError` or `ValueError`, and the message says what to do.
 - Name the source when presenting figures.

@@ -33,9 +33,11 @@ def get_data(
 
     Args:
         indicator: inflation (HICP), cpi (Latvia's national index), unemployment, gdp,
+            government debt, budget balance, wage growth, house prices,
             policy rate (ECB, euro area) or exchange rate (per 1 EUR).
         countries: names or ISO codes, also "EA" (euro area) and "EU". Required for inflation,
-            unemployment and gdp; omit for policy rate, exchange rate and cpi.
+            and the other Eurostat
+            indicators; omit for policy rate, exchange rate and cpi.
         start: "2024", "2024-03" or "2024-03-31". Give it: without it you get the whole history.
         end: same formats, inclusive.
         currency: three letters such as "USD", for exchange rate only.
