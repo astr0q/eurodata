@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eurodata"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Official European economic data, asked for in plain words."
 readme = "README.md"
 license = "MIT"
@@ -30,6 +30,9 @@ eurodata-mcp = "eurodata.mcp_server:main"
 [project.urls]
 Homepage = "https://github.com/astr0q/eurodata"
 Issues = "https://github.com/astr0q/eurodata/issues"
+
+[tool.hatch.version]
+path = "src/eurodata/__init__.py"
 
 # The source archive carries what is needed to build and test, not the project notes.
 [tool.hatch.build.targets.sdist]

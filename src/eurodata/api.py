@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
 
@@ -17,6 +18,20 @@ from eurodata.sources import ecb
 from eurodata.sources.base import Query
 
 log = logging.getLogger("eurodata")
+
+# Lets editors suggest the names. A test keeps it equal to catalog.toml.
+Indicator = Literal[
+    "inflation",
+    "cpi",
+    "policy rate",
+    "exchange rate",
+    "unemployment",
+    "gdp",
+    "government debt",
+    "budget balance",
+    "wage growth",
+    "house prices",
+]
 
 
 def _text(value: object, name: str) -> str:
@@ -88,7 +103,7 @@ def _widen(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def get(
-    indicator: str,
+    indicator: Indicator | str,
     country: str | Iterable[str] | None = None,
     start: str | None = None,
     end: str | None = None,
@@ -115,6 +130,12 @@ def get(
     Raises:
         EurodataError: unknown indicator or country, source unavailable, no data.
         ValueError: a badly formed argument.
+
+    Examples:
+        >>> get("inflation", ["LV", "DE"], start="2015")
+        >>> get("unemployment", "Baltics", last=1)
+        >>> get("gdp", "EU members", start="2020", wide=True)
+        >>> get("exchange rate", currency="USD", start="2026-01", save="usd.csv")
     """
     suffix = _suffix(save)
     _check_last(last)

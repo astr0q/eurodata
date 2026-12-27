@@ -6,15 +6,41 @@ import sys
 import pandas as pd
 
 import eurodata
+from eurodata import catalog
 
 _ROWS = 30  # rows shown on screen; --csv and --save always give everything
 
 
+_EXAMPLES = """Examples:
+  eurodata get inflation Latvia --last 1
+  eurodata get gdp Baltics --start 2024 --wide
+  eurodata get "exchange rate" --currency USD --last 5
+  eurodata get "house prices" "EU members" --save prices.xlsx"""
+
+
+def _columns(rows: list[tuple[str, ...]]) -> str:
+    """Left-aligned columns."""
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    return "\n".join(
+        "  " + "  ".join(c.ljust(w) for c, w in zip(row, widths, strict=True)).rstrip()
+        for row in rows
+    )
+
+
+def _guide() -> str:
+    indicators = _columns([(name, entry["title"]) for name, entry in catalog.load().items()])
+    return f"{_EXAMPLES}\n\nIndicators:\n{indicators}\n\nMore: eurodata get --help"
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="eurodata", description="Official European economic data in plain words."
+        prog="eurodata",
+        description="Official European economic data in plain words.",
+        epilog=_guide(),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    commands = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument("--version", action="version", version=f"eurodata {eurodata.__version__}")
+    commands = parser.add_subparsers(dest="command")
 
     dates = argparse.ArgumentParser(add_help=False)
     dates.add_argument("--start", help="2015, 2015-03 or 2015-03-31")
@@ -27,10 +53,10 @@ def _parser() -> argparse.ArgumentParser:
         "get",
         parents=[dates],
         help="get an indicator",
-        epilog="Example: eurodata get inflation LV EE --start 2026. "
-        'Quote names with spaces: "policy rate".',
+        epilog=f"{_EXAMPLES}\n\nQuote names that contain spaces. List indicators: eurodata search",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    get.add_argument("indicator")
+    get.add_argument("indicator", help="such as inflation, or another name for it such as hicp")
     get.add_argument(
         "country", nargs="*", help='names, ISO codes or groups such as Baltics or "EU members"'
     )
@@ -64,11 +90,16 @@ def _show(df: pd.DataFrame, as_csv: bool, wide: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
     try:
         if args.command == "search":
             found = eurodata.search(" ".join(args.text))
-            print(found.to_string(index=False) if len(found) else "Nothing found.")
+            rows = [tuple(found.columns), *found.itertuples(index=False, name=None)]
+            print(_columns(rows) if len(found) else "Nothing found. List all: eurodata search")
             return 0
         if args.command == "series":
             df = eurodata.get_series("ecb", args.key, args.start, args.end, args.save, args.last)

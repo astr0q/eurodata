@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import eurodata
-from eurodata import cli, http
+from eurodata import catalog, cli, http
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -74,3 +74,17 @@ def test_last_and_wide(reply, capsys):
     assert len(lines) == 3
     assert cli.main(["get", "debt", "LV", "EA", "--wide", "--csv"]) == 0
     assert capsys.readouterr().out.splitlines()[0] == "date,EA,LV"
+
+
+def test_plain_command_is_a_guide(capsys):
+    assert cli.main([]) == 0
+    out = capsys.readouterr().out
+    assert all(f"  {name} " in out for name in catalog.load())
+    assert "Examples:" in out
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["--version"])
+    assert stop.value.code == 0
+    assert capsys.readouterr().out.strip() == f"eurodata {eurodata.__version__}"

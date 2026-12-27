@@ -76,7 +76,8 @@ source's note, such as `p` for provisional).
 
 ## From the terminal
 
-The `eurodata` command works in PowerShell, Command Prompt, macOS and Linux.
+The `eurodata` command works in PowerShell, Command Prompt, macOS and Linux. Type `eurodata` on its
+own for examples and the list of indicators.
 
 ```sh
 eurodata get inflation LV EE LT --start 2026

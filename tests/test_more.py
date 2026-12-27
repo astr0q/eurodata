@@ -1,12 +1,14 @@
 import json
 import math
 from pathlib import Path
+from typing import get_args
 
 import pandas as pd
 import pytest
 
 import eurodata
-from eurodata import http
+from eurodata import catalog, http
+from eurodata.api import Indicator
 from eurodata.countries import to_codes
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -141,3 +143,12 @@ def test_wide(reply, tmp_path, name, read):
     assert list(saved.columns) == ["date", "EA", "LV"]
     assert list(pd.to_datetime(saved["date"])) == list(df.index)
     assert saved["LV"].tolist() == df["LV"].tolist()
+
+
+def test_type_and_help_list_the_catalog():
+    names = list(catalog.load())
+    assert list(get_args(Indicator)) == names
+    listed = eurodata.__doc__.split("Indicators:")[1].split("Settings:")[0]
+    assert [name.strip() for name in listed.replace("\n", " ").split(",")] == [
+        " ".join(name.split()) for name in names
+    ]
