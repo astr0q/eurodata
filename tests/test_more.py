@@ -7,6 +7,7 @@ import pytest
 
 import eurodata
 from eurodata import http
+from eurodata.countries import to_codes
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -93,3 +94,50 @@ def test_wrong_types_say_what_is_expected(call):
 def test_impossible_date():
     with pytest.raises(ValueError, match="no such date"):
         eurodata.get("gdp", "LV", start="2024-02-30")
+
+
+def test_country_groups():
+    assert to_codes(" baltic  STATES ") == ("EE", "LV", "LT")
+    assert len(set(to_codes("EU members"))) == 27
+    assert len(set(to_codes("euro area members"))) == 21
+    assert to_codes("EU") == ("EU",)
+    assert to_codes("euro area") == ("EA",)
+    with pytest.raises(eurodata.errors.UnknownCountryError, match="Baltics"):
+        to_codes("Baltcs")
+
+
+def test_group_and_country_together_without_duplicates(reply):
+    calls = reply("eurostat_gdp.json")
+    eurodata.get("gdp", country=["LV", "Baltics", "PL"])
+    assert [v for k, v in calls[0] if k == "geo"] == ["LV", "EE", "LT", "PL"]
+
+
+def test_last_skips_unpublished_months(reply):
+    reply("eurostat_unemployment.json")
+    df = eurodata.get("unemployment", country=["LV", "EA"], last=1)
+    assert list(df["country"]) == ["EA", "LV"]
+    assert [str(d.date()) for d in df["date"]] == ["2026-10-01", "2026-10-01"]
+    assert df["value"].notna().all()
+
+
+@pytest.mark.parametrize("last", [0, -1, True, "3", 1.5])
+def test_bad_last(last):
+    with pytest.raises(ValueError, match="whole number"):
+        eurodata.get("gdp", "LV", last=last)
+    with pytest.raises(ValueError, match="whole number"):
+        eurodata.get_series("ecb", "EXR.D.USD.EUR.SP00.A", last=last)
+
+
+@pytest.mark.parametrize(("name", "read"), [("w.csv", pd.read_csv), ("w.xlsx", pd.read_excel)])
+def test_wide(reply, tmp_path, name, read):
+    reply("eurostat_debt.json")
+    df = eurodata.get("debt", country=["LV", "EA"], wide=True, save=tmp_path / name)
+    assert list(df.columns) == ["EA", "LV"]
+    assert df.index.name == "date"
+    assert df["LV"].tolist() == [46.2, 48.0]
+    assert df.attrs["unit"] == "% of GDP"
+    assert df.attrs["source"] == "eurostat"
+    saved = read(tmp_path / name)
+    assert list(saved.columns) == ["date", "EA", "LV"]
+    assert list(pd.to_datetime(saved["date"])) == list(df.index)
+    assert saved["LV"].tolist() == df["LV"].tolist()

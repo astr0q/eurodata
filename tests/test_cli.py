@@ -62,3 +62,15 @@ def test_errors_are_one_line_and_exit_1(capsys):
 def test_search(capsys):
     assert cli.main(["search", "wage"]) == 0
     assert "wage growth" in capsys.readouterr().out
+
+
+def test_last_and_wide(reply, capsys):
+    reply("eurostat_debt.json")
+    assert cli.main(["get", "debt", "LV", "EA", "--last", "1", "--wide"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "government debt, % of GDP (source: eurostat)"
+    assert lines[1].split() == ["date", "EA", "LV"]
+    assert lines[2].split() == ["2026-04-01", "88.8", "48.0"]
+    assert len(lines) == 3
+    assert cli.main(["get", "debt", "LV", "EA", "--wide", "--csv"]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "date,EA,LV"

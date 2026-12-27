@@ -11,8 +11,8 @@ from pathlib import Path
 import pandas as pd
 
 from eurodata import catalog
-from eurodata.countries import to_code
-from eurodata.errors import CountryNotSupportedError, SchemaError
+from eurodata.countries import to_codes
+from eurodata.errors import CountryNotSupportedError, NoDataError, SchemaError
 from eurodata.sources import ecb
 from eurodata.sources.base import Query
 
@@ -39,6 +39,13 @@ def _parse_date(value: str | None, *, end: bool) -> date | None:
     return (period.end_time if end else period.start_time).date()
 
 
+def _dates(start: str | None, end: str | None) -> tuple[date | None, date | None]:
+    first, final = _parse_date(start, end=False), _parse_date(end, end=True)
+    if first and final and first > final:
+        raise ValueError(f"start {start!r} is after end {end!r}.")
+    return first, final
+
+
 def _suffix(save: str | Path | None) -> str | None:
     """Check the file name before fetching, so a typo costs nothing."""
     suffix = None if save is None else Path(save).suffix.lower()
@@ -47,12 +54,37 @@ def _suffix(save: str | Path | None) -> str | None:
     return suffix
 
 
-def _write(df: pd.DataFrame, save: str | Path | None, suffix: str | None) -> pd.DataFrame:
+def _write(
+    df: pd.DataFrame, save: str | Path | None, suffix: str | None, *, index: bool = False
+) -> pd.DataFrame:
     if suffix == ".csv":
-        df.to_csv(save, index=False, date_format="%Y-%m-%d")
+        df.to_csv(save, index=index, date_format="%Y-%m-%d")
     elif suffix == ".xlsx":
-        df.to_excel(save, index=False)
+        df.to_excel(save, index=index)
     return df
+
+
+def _check_last(last: int | None) -> None:
+    if last is not None and (not isinstance(last, int) or isinstance(last, bool) or last < 1):
+        raise ValueError(f"last must be a whole number of 1 or more, not {last!r}.")
+
+
+def _latest(df: pd.DataFrame, last: int | None) -> pd.DataFrame:
+    """The newest `last` published values of each country."""
+    if last is None:
+        return df
+    df = df.dropna(subset=["value"]).groupby("country").tail(last).reset_index(drop=True)
+    if df.empty:
+        raise NoDataError("No published values in this date range. Try a wider one.")
+    return df
+
+
+def _widen(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per date, one column per country; what the lost columns said goes in attrs."""
+    wide = df.pivot(index="date", columns="country", values="value")
+    wide.columns = [str(code) for code in wide.columns]
+    wide.attrs = {name: df[name].iat[0] for name in ("indicator", "unit", "frequency", "source")}
+    return wide
 
 
 def get(
@@ -63,23 +95,29 @@ def get(
     source: str | None = None,
     currency: str | None = None,
     save: str | Path | None = None,
+    last: int | None = None,
+    wide: bool = False,
 ) -> pd.DataFrame:
     """Fetch an indicator as a table with the standard columns.
 
     Args:
         indicator: catalog id or alias, such as "inflation" or "HICP".
-        country: a name or ISO code, or a list of them.
+        country: a name or ISO code, a group ("Baltics", "Nordics", "EU members",
+            "euro area members"), or a list of them. "EU" and "euro area" are the averages.
         start: first period wanted, "2015", "2015-03" or "2015-03-31".
         end: last period wanted, inclusive: "2015" includes all of 2015.
         source: force a source id, such as "eurostat".
         currency: for "exchange rate" only, a three-letter code such as "USD".
         save: also write the table to this .csv or .xlsx file.
+        last: only the newest N published values of each country.
+        wide: one row per date and one column per country, with the unit and source in `df.attrs`.
 
     Raises:
         EurodataError: unknown indicator or country, source unavailable, no data.
         ValueError: a badly formed argument.
     """
     suffix = _suffix(save)
+    _check_last(last)
     indicator_id, entry = catalog.resolve(_text(indicator, "indicator"))
 
     if entry.get("needs_currency"):
@@ -98,11 +136,11 @@ def get(
     names = [country] if isinstance(country, str) else list(country)
     if not names:
         raise ValueError("The country list is empty.")
-    countries = tuple(dict.fromkeys(to_code(_text(name, "country")) for name in names))
+    countries = tuple(
+        dict.fromkeys(code for name in names for code in to_codes(_text(name, "country")))
+    )
 
-    first, last = _parse_date(start, end=False), _parse_date(end, end=True)
-    if first and last and first > last:
-        raise ValueError(f"start {start!r} is after end {end!r}.")
+    first, final = _dates(start, end)
 
     specs = [s for s in entry["sources"] if source is None or s["id"] == source]
     if not specs:
@@ -113,7 +151,7 @@ def get(
     for spec in specs:
         module = importlib.import_module(f"eurodata.sources.{spec['id']}")
         if module.COUNTRIES.issuperset(countries):
-            query = Query(indicator_id, spec, countries, first, last, currency)
+            query = Query(indicator_id, spec, countries, first, final, currency)
             try:
                 df = module.fetch(query)
             except (KeyError, IndexError, TypeError) as exc:  # the reply changed shape
@@ -124,7 +162,8 @@ def get(
             missing = set(countries) - set(df.loc[df["value"].notna(), "country"])
             if missing:
                 log.warning("No %s data for: %s.", indicator_id, ", ".join(sorted(missing)))
-            return _write(df, save, suffix)
+            df = _latest(df, last)
+            return _write(_widen(df) if wide else df, save, suffix, index=wide)
     default = entry.get("default_country")
     hint = f" Omit country to get the {default} figure." if default else ""
     raise CountryNotSupportedError(
@@ -138,13 +177,14 @@ def get_series(
     start: str | None = None,
     end: str | None = None,
     save: str | Path | None = None,
+    last: int | None = None,
 ) -> pd.DataFrame:
     """Fetch any one series by its key, for data the catalog does not cover.
 
     Args:
         source: only "ecb" for now.
         key: as shown on data.ecb.europa.eu, "EXR.M.USD.EUR.SP00.A"; "EXR/M.USD..." also works.
-        start, end, save: as in `get`.
+        start, end, save, last: as in `get`.
 
     The table has the same columns as `get`. `indicator` is the series key and `unit` is the
     ECB's own unit code. No ECB key is checked against the catalog.
@@ -156,10 +196,9 @@ def get_series(
         raise ValueError(f"Bad key {key!r}. Use the form 'EXR.M.USD.EUR.SP00.A'.")
     flow, rest = (part.upper() for part in match.groups())
     suffix = _suffix(save)
-    first, last = _parse_date(start, end=False), _parse_date(end, end=True)
-    if first and last and first > last:
-        raise ValueError(f"start {start!r} is after end {end!r}.")
-    return _write(ecb.fetch_series(flow, rest, first, last), save, suffix)
+    first, final = _dates(start, end)
+    _check_last(last)
+    return _write(_latest(ecb.fetch_series(flow, rest, first, final), last), save, suffix)
 
 
 def search(text: str) -> pd.DataFrame:

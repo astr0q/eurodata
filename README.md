@@ -56,10 +56,21 @@ eurodata.get("unemployment", country=["Latvia", "euro area", "EU"], start="2025"
 eurodata.search("jobless")  # search("") lists every indicator
 ```
 
+Newest figures only, and one column per country for charts and Excel:
+
+```python
+eurodata.get("inflation", country="Baltics", last=1)
+eurodata.get("gdp", country="EU members", start="2020", wide=True)
+```
+
 `country` takes a name or ISO code, or a list. `start` and `end` take `"2015"`, `"2015-03"` or
 `"2015-03-31"`.
 
-Every result has the same columns: `date` (first day of the period), `country`, `indicator`,
+`country` also takes the groups `Baltics`, `Nordics`, `EU members` and `euro area members`. `EU` and
+`euro area` are the averages, not the countries. `last` skips months that are not published yet, so
+countries can have different dates. A `wide` table keeps its unit and source in `df.attrs`.
+
+Unless you ask for `wide`, every result has the same columns: `date` (first day of the period), `country`, `indicator`,
 `value`, `unit`, `frequency`, `source`, `series_id` (the key at the source) and `flag` (the
 source's note, such as `p` for provisional).
 
@@ -72,6 +83,8 @@ eurodata get inflation LV EE LT --start 2026
 eurodata get "government debt" Latvia --save debt.xlsx
 eurodata get "exchange rate" --currency USD --start 2026-12
 eurodata series EXR.M.USD.EUR.SP00.A --start 2026
+eurodata get inflation Baltics --last 1
+eurodata get gdp "EU members" --start 2025 --wide
 eurodata search wage
 eurodata get gdp LV --csv          # all rows as CSV, for other programs
 ```

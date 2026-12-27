@@ -19,9 +19,12 @@ eurodata.search("")                                                 # list indic
 df = eurodata.get_series("ecb", "EXR.M.USD.EUR.SP00.A")             # any one ECB series by key
 ```
 
-`get(indicator, country=None, start=None, end=None, source=None, save=None, currency=None)`
+`get(indicator, country=None, start=None, end=None, source=None, currency=None, save=None,
+last=None, wide=False)`
 returns a pandas DataFrame: date, country, indicator, value, unit, frequency, source, series_id,
-flag. `save` takes a .csv or .xlsx path.
+flag. `save` takes a .csv or .xlsx path. `last=1` gives the
+latest published value per country. `wide=True` gives dates as index and one column per country.
+Groups: "Baltics", "Nordics", "EU members", "euro area members"; "EU" and "EA" are averages.
 
 ## Rules for assistants
 

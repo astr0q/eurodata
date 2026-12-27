@@ -20,12 +20,27 @@ _NAMES = {
 _LOOKUP = {name: code for code, names in _NAMES.items() for name in names.split(",")}
 _LOOKUP |= {code.lower(): code for code in _NAMES}
 
+# "EU" and "euro area" are the averages; these are the countries themselves.
+_EURO = "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK"
+_GROUPS = {
+    "baltics,baltic states": "EE LV LT",
+    "nordics,nordic countries": "DK FI IS NO SE",
+    "euro area members,euro area countries": _EURO,
+    "eu members,eu countries": f"{_EURO} CZ DK HU PL RO SE",
+}
+_GROUPS = {name: tuple(v.split()) for names, v in _GROUPS.items() for name in names.split(",")}
+
+
+def to_codes(name: str) -> tuple[str, ...]:
+    """'Baltics' gives ('EE', 'LV', 'LT'); a single country gives one code."""
+    return _GROUPS.get(" ".join(name.lower().split())) or (to_code(name),)
+
 
 def to_code(country: str) -> str:
     """'Latvia', 'latvia' or 'LV' all give 'LV'."""
     wanted = " ".join(country.lower().split())
     if wanted in _LOOKUP:
         return _LOOKUP[wanted]
-    close = difflib.get_close_matches(wanted, _LOOKUP, n=3)
+    close = difflib.get_close_matches(wanted, [*_LOOKUP, *_GROUPS], n=3)
     hint = f" Did you mean {', '.join(n.title() for n in close)}?" if close else ""
     raise UnknownCountryError(f"Unknown country {country!r}.{hint} Use a name or ISO code.")
